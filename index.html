@@ -620,9 +620,29 @@
     position: absolute; inset: 0; z-index: 60;
     background: #0d1628; color: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    padding: 24px; text-align: center;
     font-size: 15px; font-weight: 600;
   }
   #loadOverlay.hidden { display: none; }
+  #loadSpinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.18);
+    border-top-color: #38bdf8;
+    animation: loadSpin 0.8s linear infinite;
+  }
+  #loadSpinner.hidden { display: none; }
+  @keyframes loadSpin { to { transform: rotate(360deg); } }
+  #loadSub {
+    max-width: 290px; font-size: 12px; font-weight: 400; line-height: 1.55;
+    color: rgba(255,255,255,0.72);
+  }
+  #loadRetryBtn {
+    display: none; margin-top: 6px; padding: 10px 26px; border: 0; border-radius: 999px;
+    background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(37,99,235,0.38);
+  }
+  #loadRetryBtn.show { display: inline-block; }
 </style>
 </head>
 <body>
@@ -809,13 +829,15 @@
   </div>
 
   <div id="loadOverlay">
-    <div id="loadText">正在加载都市赛道...</div>
+    <div id="loadSpinner"></div>
+    <div id="loadText">正在加载 3D 引擎...</div>
+    <div id="loadSub">首次打开可能需要几秒，如在微信内打不开可点右上角“在浏览器打开”</div>
+    <button id="loadRetryBtn" type="button">重试加载</button>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(() => {
+window.__startRagdollCatGame = () => {
   'use strict';
 
   // =========================================================================
@@ -4602,8 +4624,128 @@
     lastTs = performance.now();
     requestAnimationFrame(updateLoop);
   }
-  window.onload = bootLoop;
-  if (document.readyState === 'complete') bootLoop();
+  window.addEventListener('load', bootLoop);
+  bootLoop();
+};
+
+(() => {
+  'use strict';
+  const SOURCES = [
+    { url: './three.min.js', label: '本地引擎', timeout: 3500 },
+    { url: 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', label: '线路 1', timeout: 7500 },
+    { url: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', label: '线路 2', timeout: 7500 },
+    { url: 'https://unpkg.com/three@0.128.0/build/three.min.js', label: '线路 3', timeout: 7500 }
+  ];
+  const loadText = document.getElementById('loadText');
+  const loadSub = document.getElementById('loadSub');
+  const spinner = document.getElementById('loadSpinner');
+  const retryBtn = document.getElementById('loadRetryBtn');
+
+  function showError(title, detail) {
+    if (spinner) spinner.classList.add('hidden');
+    if (loadText) loadText.textContent = title;
+    if (loadSub) loadSub.textContent = detail;
+    if (retryBtn) retryBtn.classList.add('show');
+  }
+
+  function hasWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function startGameSafe() {
+    if (loadText) loadText.textContent = '正在加载都市赛道...';
+    try {
+      window.__startRagdollCatGame();
+    } catch (err) {
+      console.error('Game init failed:', err);
+      showError(
+        '3D 场景初始化失败',
+        '当前浏览器内存不足或对 WebGL 支持受限，请尝试关闭多余标签页，或用 Safari / Chrome 打开后重试。'
+      );
+    }
+  }
+
+  function loadScript(srcObj) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        s.onload = null;
+        s.onerror = null;
+        if (ok) resolve();
+        else {
+          if (s.parentNode) s.parentNode.removeChild(s);
+          reject(new Error('Failed: ' + srcObj.url));
+        }
+      };
+      const timer = setTimeout(() => done(false), srcObj.timeout);
+      s.async = true;
+      s.src = srcObj.url;
+      s.onload = () => done(!!window.THREE);
+      s.onerror = () => done(false);
+      document.head.appendChild(s);
+    });
+  }
+
+  async function bootEngine() {
+    if (retryBtn) retryBtn.classList.remove('show');
+    if (spinner) spinner.classList.remove('hidden');
+
+    if (!hasWebGL()) {
+      showError(
+        '当前浏览器不支持 3D 画面',
+        '请点击右上角选择“在浏览器打开”（推荐使用 Safari / Chrome / 系统自带浏览器）。'
+      );
+      return;
+    }
+
+    if (window.THREE) {
+      startGameSafe();
+      return;
+    }
+
+    for (let i = 0; i < SOURCES.length; i++) {
+      const srcObj = SOURCES[i];
+      if (loadText) {
+        loadText.textContent = i === 0
+          ? '正在加载 3D 引擎...'
+          : '正在切换备用线路 (' + i + '/' + (SOURCES.length - 1) + ')...';
+      }
+      if (loadSub && i >= 1) {
+        loadSub.textContent = '当前尝试 ' + srcObj.label + '，如网络较慢请稍候或切换系统浏览器打开。';
+      }
+      try {
+        await loadScript(srcObj);
+        if (window.THREE) {
+          startGameSafe();
+          return;
+        }
+      } catch (e) {
+        // continue to next source
+      }
+    }
+
+    showError(
+      '3D 引擎加载失败',
+      '网络连接超时，请切换 Wi-Fi / 5G 或点击右上角“在浏览器打开”后重试。'
+    );
+  }
+
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      bootEngine();
+    });
+  }
+
+  bootEngine();
 })();
 </script>
 </body>
