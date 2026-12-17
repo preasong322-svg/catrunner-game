@@ -975,14 +975,15 @@
   const V0 = 93.75;         // 75% of original 125 m/s (~338 km/h)
   const GROWTH_RATE = 1.001;// +0.1% speed per second (千分之一)
   const VMAX = 240;         // high safety cap so +0.1%/s scales smoothly
-  const LANE_W = 4.4;       // 5 wide open lanes × 4.4m
+  const LANE_COUNT = 7;     // 7 wide open lanes (original 5 + 2!)
+  const LANE_W = 4.2;       // 7 wide open lanes × 4.2m
   const SHOULDER_W = 2.6;   // generous open shoulders
-  const ROAD_W = LANE_W * 5 + SHOULDER_W * 2; // 27.2m super wide avenue!
-  const LANE_X = [-LANE_W * 2, -LANE_W, 0, LANE_W, LANE_W * 2]; // -8.8, -4.4, 0, 4.4, 8.8
-  const LANE_SPD = [18, 21, 24, 27, 30]; // Left slowest, right fastest
-  const MAX_LAT_SPD = 38;   // m/s snappy steering across wide road
-  const DRAG_SENS = 0.068;  // tuned for 5-lane width
-  const PLAYER_BOUND_X = LANE_W * 2.5 - 1.1; // keep inside wide curb
+  const ROAD_W = LANE_W * LANE_COUNT + SHOULDER_W * 2; // 34.6m mega avenue!
+  const LANE_X = [-LANE_W * 3, -LANE_W * 2, -LANE_W, 0, LANE_W, LANE_W * 2, LANE_W * 3]; // -12.6..12.6
+  const LANE_SPD = [16, 18, 20, 22, 24, 26, 29]; // Left slowest, right fastest
+  const MAX_LAT_SPD = 42;   // m/s snappy steering across 7-lane road
+  const DRAG_SENS = 0.082;  // tuned for 7-lane width
+  const PLAYER_BOUND_X = LANE_W * 3.5 - 1.1; // keep inside wide curb
   const FIX_SEED = 20261214;
   const CYCLE_DUR = 210;    // 210s day/night cycle
   const CAT_HALF_W = 0.62;
@@ -1562,11 +1563,12 @@
   // Panoramic Night City Skyline Horizon Backdrop
   const hdSkyTex = texLoader.load(HD_TEX_URLS.sky);
   hdSkyTex.encoding = THREE.sRGBEncoding;
+  const horizonBackdropMat = new THREE.MeshBasicMaterial({ map: hdSkyTex, color: 0xffffff, fog: false, depthWrite: false });
   const horizonBackdrop = new THREE.Mesh(
-    new THREE.PlaneGeometry(760, 390),
-    new THREE.MeshBasicMaterial({ map: hdSkyTex, fog: false, depthWrite: false })
+    new THREE.PlaneGeometry(860, 410),
+    horizonBackdropMat
   );
-  horizonBackdrop.position.set(0, 118, -320);
+  horizonBackdrop.position.set(0, 118, -330);
   scene.add(horizonBackdrop);
 
   // Shared High-Detail Glass Curtain-Wall Skyscraper Texture
@@ -1611,10 +1613,10 @@
       ctx.fillRect(x, y, 2, 2);
     }
 
-    // 5 wide open lanes mapped across 512px (shoulders 2.6m/27.2m ≈ 49px each)
-    const shPx = Math.round(512 * (2.6 / 27.2));
-    const lnPx = (512 - shPx * 2) / 5;
-    for (let li = 0; li < 5; li++) {
+    // 7 wide open lanes mapped across 512px
+    const shPx = Math.round(512 * (SHOULDER_W / ROAD_W));
+    const lnPx = (512 - shPx * 2) / LANE_COUNT;
+    for (let li = 0; li < LANE_COUNT; li++) {
       const cx = shPx + lnPx * (li + 0.5);
       [-18, 18].forEach(off => {
         const g = ctx.createLinearGradient(cx + off - 10, 0, cx + off + 10, 0);
@@ -1631,11 +1633,11 @@
     ctx.fillRect(shPx - 4, 0, 7, 512);
     ctx.fillRect(512 - shPx - 3, 0, 7, 512);
 
-    // 4 dashed lane dividers
+    // 6 dashed lane dividers for 7 lanes
     ctx.fillStyle = 'rgba(235, 244, 255, 0.9)';
-    for (let d = 1; d < 5; d++) {
+    for (let d = 1; d < LANE_COUNT; d++) {
       const dx = Math.round(shPx + lnPx * d) - 3;
-      ctx.fillRect(dx, 0, 6, 195);
+      ctx.fillRect(dx, 0, 5, 195);
     }
 
     // Subtle manhole cover on shoulder edge
@@ -1786,7 +1788,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillText('星光大道  ·  CENTRAL NIGHT AVE', 256, 48);
     ctx.font = 'bold 26px "Inter", sans-serif';
-    ctx.fillText('↓   ↓   ↓   ↓   ↓', 256, 92);
+    ctx.fillText('↓  ↓  ↓  ↓  ↓  ↓  ↓', 256, 92);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
@@ -1807,15 +1809,15 @@
     // Subtle dark wet vignette so crisp lane stripes pop vividly
     ctx.fillStyle = 'rgba(8,14,26,0.28)';
     ctx.fillRect(0, 0, 512, 512);
-    const shPx = Math.round(512 * (2.6 / 27.2));
-    const lnPx = (512 - shPx * 2) / 5;
+    const shPx = Math.round(512 * (SHOULDER_W / ROAD_W));
+    const lnPx = (512 - shPx * 2) / LANE_COUNT;
     ctx.fillStyle = 'rgba(244,248,255,0.95)';
     ctx.fillRect(shPx - 4, 0, 7, 512);
     ctx.fillRect(512 - shPx - 3, 0, 7, 512);
     ctx.fillStyle = 'rgba(232,243,255,0.92)';
-    for (let d = 1; d < 5; d++) {
+    for (let d = 1; d < LANE_COUNT; d++) {
       const dx = Math.round(shPx + lnPx * d) - 3;
-      ctx.fillRect(dx, 0, 6, 195);
+      ctx.fillRect(dx, 0, 5, 195);
     }
     roadTex.needsUpdate = true;
   };
@@ -1896,6 +1898,9 @@
   const shopAwningPal = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0xd6458f];
   const billboardTextures = [];
   const curbLedMats = [];
+  const treeFoliageMats = [];
+  const awningMats = [];
+  const bldgBaseTints = [0xc2d8ff, 0xffebd6, 0xd8e8ff, 0xb8c8f5, 0xe8d9ff];
 
   for (let i = 0; i < cityBlocks; i++) {
     const zBase = -i * blockStep;
@@ -1919,12 +1924,78 @@
       }));
       cityMatList.push(mat);
 
-      const mesh = new THREE.Mesh(bldgGeoCache[key], mat);
+      const bStyle = (i * 3 + (side > 0 ? 1 : 0)) % 6;
       const xPos = side * (ROAD_W * 0.5 + 8.6 + w * 0.5 + (rand() * 1.6));
-      mesh.position.set(xPos, h * 0.5 + 0.28, zBase);
-
       const item = new THREE.Group();
-      item.add(mesh);
+
+      if (bStyle === 0) {
+        // Style 0: Stepped / Tiered skyscraper
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.52, d), mat);
+        pod.position.set(xPos, h * 0.26 + 0.28, zBase);
+        item.add(pod);
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, h * 0.32, d * 0.76), mat);
+        mid.position.set(xPos, h * 0.68 + 0.28, zBase);
+        item.add(mid);
+        const topT = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, h * 0.24, d * 0.48), mat);
+        topT.position.set(xPos, h * 0.94 + 0.28, zBase);
+        item.add(topT);
+      } else if (bStyle === 1) {
+        // Style 1: Glass tower + glowing pyramid spire crown
+        const mesh = new THREE.Mesh(bldgGeoCache[key], mat);
+        mesh.position.set(xPos, h * 0.5 + 0.28, zBase);
+        item.add(mesh);
+        const pyr = new THREE.Mesh(new THREE.ConeGeometry(w * 0.52, Math.min(14, h * 0.26), 4), mat);
+        pyr.rotation.y = Math.PI * 0.25;
+        pyr.position.set(xPos, h + Math.min(7, h * 0.13) + 0.28, zBase);
+        item.add(pyr);
+      } else if (bStyle === 2) {
+        // Style 2: Twin towers connected by a glowing skybridge
+        const tw = w * 0.46;
+        const t1 = new THREE.Mesh(new THREE.BoxGeometry(tw, h * 0.94, d * 0.44), mat);
+        t1.position.set(xPos, h * 0.47 + 0.28, zBase - d * 0.24);
+        item.add(t1);
+        const t2 = new THREE.Mesh(new THREE.BoxGeometry(tw, h * 0.86, d * 0.44), mat);
+        t2.position.set(xPos, h * 0.43 + 0.28, zBase + d * 0.24);
+        item.add(t2);
+        const brMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38e8ff : 0xff7ad9 }));
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(tw * 0.72, 1.35, d * 0.52), brMat);
+        bridge.position.set(xPos, h * 0.62, zBase);
+        item.add(bridge);
+        facadeStrips.push({ mat: brMat, phase: i * 0.9, baseCol: new THREE.Color(i % 2 === 0 ? 0x38e8ff : 0xff7ad9) });
+      } else if (bStyle === 3) {
+        // Style 3: Cylindrical / Octagonal observation tower with halo deck
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.42, w * 0.48, h * 0.96, 8), mat);
+        cyl.position.set(xPos, h * 0.48 + 0.28, zBase);
+        item.add(cyl);
+        const ringMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9 }));
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.58, w * 0.58, 1.4, 12), ringMat);
+        deck.position.set(xPos, h * 0.8 + 0.28, zBase);
+        item.add(deck);
+        facadeStrips.push({ mat: ringMat, phase: i * 1.2, baseCol: new THREE.Color(0xffe066) });
+      } else if (bStyle === 4) {
+        // Style 4: Retro neon mid-rise with parapet & glowing rooftop sign frame
+        const rh = Math.max(12, h * 0.62);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, rh, d), mat);
+        body.position.set(xPos, rh * 0.5 + 0.28, zBase);
+        item.add(body);
+        const parapetMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x263248, roughness: 0.6 }));
+        const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.8, d + 0.4), parapetMat);
+        parapet.position.set(xPos, rh + 1.0, zBase);
+        item.add(parapet);
+        const frameMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff5ca8 : 0x3dffb5 }));
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, d * 0.72), frameMat);
+        frame.position.set(xPos - side * (w * 0.35), rh + 3.8, zBase);
+        item.add(frame);
+        facadeStrips.push({ mat: frameMat, phase: i * 0.55, baseCol: new THREE.Color(i % 2 === 0 ? 0xff5ca8 : 0x3dffb5) });
+      } else {
+        // Style 5: Cantilever / Overhanging modern glass block
+        const baseB = new THREE.Mesh(new THREE.BoxGeometry(w * 0.78, h * 0.46, d * 0.92), mat);
+        baseB.position.set(xPos + side * (w * 0.1), h * 0.23 + 0.28, zBase);
+        item.add(baseB);
+        const upperB = new THREE.Mesh(new THREE.BoxGeometry(w * 1.06, h * 0.56, d * 0.88), mat);
+        upperB.position.set(xPos - side * (w * 0.08), h * 0.74 + 0.28, zBase);
+        item.add(upperB);
+      }
 
       // Rooftop AC/trim box + blinking aviation beacon on taller skyscrapers
       if (h > 24) {
@@ -2066,6 +2137,7 @@
 
         const fColor = i % 4 === 1 ? 0x4b8e44 : 0xd4a635;
         const fMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: fColor, roughness: 0.82 }));
+        treeFoliageMats.push({ mat: fMat, alt: i % 4 === 1 ? 0 : 1 });
         const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), fMat);
         crown.scale.set(1.02, 1.05, 1.02);
         crown.position.set(side * (ROAD_W * 0.5 + 2.0), 3.9, zBase + 3.5);
@@ -2080,7 +2152,7 @@
       if (side === -1 && i % 8 === 4) {
         const cwGroup = new THREE.Group();
         const stripeMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xedf1f7, transparent: true, opacity: 0.85 }));
-        for (let sx = -10.8; sx <= 10.8; sx += 1.35) {
+        for (let sx = -14.5; sx <= 14.5; sx += 1.4) {
           const st = new THREE.Mesh(new THREE.PlaneGeometry(0.65, 3.2), stripeMat);
           st.rotation.x = -Math.PI / 2;
           st.position.set(sx, 0.025, zBase + 2);
@@ -2114,9 +2186,11 @@
         shopWindow.position.set(sx, 1.85, zBase);
         shopGroup.add(shopWindow);
 
+        const awnMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: awnCol, roughness: 0.6 }));
+        awningMats.push({ mat: awnMat, idx: (i + (side > 0 ? 1 : 0)) % 5 });
         const awning = new THREE.Mesh(
           new THREE.BoxGeometry(2.1, 0.32, 8.1),
-          applyWorldCurve(new THREE.MeshStandardMaterial({ color: awnCol, roughness: 0.6 }))
+          awnMat
         );
         awning.rotation.z = side * 0.24;
         awning.position.set(sx - side * 0.85, 3.45, zBase);
@@ -2234,6 +2308,403 @@
 
   gantryGroup.position.z = -185;
   scene.add(gantryGroup);
+
+  // =========================================================================
+  // 7b. Dynamic Districts & End-of-Road Horizon Landmarks (转弯进入不同街区)
+  // =========================================================================
+  const DISTRICTS = [
+    {
+      name: '星光金融城',
+      toastGrad: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+      fogCol: new THREE.Color(0x0d1b38),
+      skyTint: new THREE.Color(0xffffff),
+      hemiSky: new THREE.Color(0xd9ecff),
+      bldgTint: new THREE.Color(0xc2d8ff),
+      neonA: new THREE.Color(0x38e8ff),
+      neonB: new THREE.Color(0xff5ca8),
+      treeA: new THREE.Color(0x4b8e44),
+      treeB: new THREE.Color(0xd4a635),
+      awnPal: [0x2563eb, 0x0ea5e9, 0xf43f5e, 0x14b8a6, 0x6366f1]
+    },
+    {
+      name: '樱花古街',
+      toastGrad: 'linear-gradient(135deg, #ec4899, #f59e0b)',
+      fogCol: new THREE.Color(0x2b1630),
+      skyTint: new THREE.Color(0xffc9dc),
+      hemiSky: new THREE.Color(0xffdce8),
+      bldgTint: new THREE.Color(0xffd6e6),
+      neonA: new THREE.Color(0xff8fab),
+      neonB: new THREE.Color(0xffb703),
+      treeA: new THREE.Color(0xff8fab),
+      treeB: new THREE.Color(0xffc8dd),
+      awnPal: [0xd62828, 0xf77f00, 0x9b2226, 0x3a0ca3, 0xe07a5f]
+    },
+    {
+      name: '海港跨海湾',
+      toastGrad: 'linear-gradient(135deg, #0d9488, #eab308)',
+      fogCol: new THREE.Color(0x0a253a),
+      skyTint: new THREE.Color(0xa8e6ff),
+      hemiSky: new THREE.Color(0xbfdbfe),
+      bldgTint: new THREE.Color(0xb8e2f8),
+      neonA: new THREE.Color(0x2ec4b6),
+      neonB: new THREE.Color(0xffd166),
+      treeA: new THREE.Color(0x2d8a68),
+      treeB: new THREE.Color(0x52b788),
+      awnPal: [0x0284c7, 0x0d9488, 0xf59e0b, 0xe2e8f0, 0x0369a1]
+    },
+    {
+      name: '赛博科技城',
+      toastGrad: 'linear-gradient(135deg, #9333ea, #10b981)',
+      fogCol: new THREE.Color(0x1b0f38),
+      skyTint: new THREE.Color(0xdcb8ff),
+      hemiSky: new THREE.Color(0xe9d5ff),
+      bldgTint: new THREE.Color(0xd8b4fe),
+      neonA: new THREE.Color(0xa855f7),
+      neonB: new THREE.Color(0x3dffb5),
+      treeA: new THREE.Color(0x3dffb5),
+      treeB: new THREE.Color(0x60a5fa),
+      awnPal: [0x7e22ce, 0x06b6d4, 0xec4899, 0x10b981, 0x6366f1]
+    }
+  ];
+
+  // Build 4 realistic architectural end-of-road landmarks at z = -275
+  const landmarkGroups = [];
+  const lmAnimRingRefs = [];
+  const lmBaseZ = -275;
+
+  // Helper: realistic lit skyscraper texture for distant skyline landmarks
+  function makeSkylineTex(baseHex, litHex, density) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 128, 256);
+    for (let y = 8; y < 248; y += 10) {
+      for (let x = 6; x < 122; x += 10) {
+        if (Math.random() < density) {
+          ctx.fillStyle = litHex;
+          ctx.globalAlpha = 0.55 + Math.random() * 0.45;
+          ctx.fillRect(x, y, 6, 5);
+        } else {
+          ctx.fillStyle = '#091224';
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(x, y, 6, 5);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  // Helper: traditional wooden shoji window facade for Pagoda
+  function makePagodaWallTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#5c1f24';
+    ctx.fillRect(0, 0, 128, 64);
+    for (let x = 10; x < 118; x += 26) {
+      ctx.fillStyle = '#ffd584';
+      ctx.fillRect(x, 12, 18, 38);
+      ctx.strokeStyle = '#3b1518';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, 12, 18, 38);
+      ctx.beginPath(); ctx.moveTo(x + 9, 12); ctx.lineTo(x + 9, 50); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 31); ctx.lineTo(x + 18, 31); ctx.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  // -------------------------------------------------------------------------
+  // Landmark 0: Realistic Financial Center Skyline (Twin Glass Towers + Supertall Spire + Surrounding City)
+  // -------------------------------------------------------------------------
+  const lm0 = new THREE.Group();
+  const finTexA = makeSkylineTex('#122444', '#8ce8ff', 0.62);
+  const finTexB = makeSkylineTex('#182a4d', '#ffe3a3', 0.56);
+  const lm0GlassA = new THREE.MeshBasicMaterial({ map: finTexA });
+  const lm0GlassB = new THREE.MeshBasicMaterial({ map: finTexB });
+  const lm0Steel = new THREE.MeshBasicMaterial({ color: 0x3b527a });
+  const lm0Beacon = new THREE.MeshBasicMaterial({ color: 0xff3b5c });
+  const lm0Glow = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+
+  // Central supertall tiered skyscraper (inspired by Shanghai/Tokyo landmark towers)
+  const centerBase = new THREE.Mesh(new THREE.BoxGeometry(30, 82, 24), lm0GlassA);
+  centerBase.position.set(0, 41, -12); lm0.add(centerBase);
+  const centerMid = new THREE.Mesh(new THREE.BoxGeometry(22, 54, 18), lm0GlassA);
+  centerMid.position.set(0, 109, -12); lm0.add(centerMid);
+  const centerCrown = new THREE.Mesh(new THREE.BoxGeometry(14, 24, 12), lm0GlassB);
+  centerCrown.position.set(0, 148, -12); lm0.add(centerCrown);
+  // Slanted crown cap + steel truss + antenna spire
+  [82, 136, 160].forEach(ry => {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(ry === 82 ? 31.5 : (ry === 136 ? 23.2 : 15), 1.6, ry === 82 ? 25 : 19), lm0Glow);
+    trim.position.set(0, ry, -12); lm0.add(trim);
+  });
+  const ant0 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.5, 42, 8), lm0Steel);
+  ant0.position.set(0, 181, -12); lm0.add(ant0);
+  const topLight0 = new THREE.Mesh(new THREE.SphereGeometry(2.0, 10, 10), lm0Beacon);
+  topLight0.position.set(0, 203, -12); lm0.add(topLight0);
+
+  // Twin flanking architectural glass towers connected by a skybridge
+  [-38, 38].forEach((lx, idx) => {
+    const h = idx === 0 ? 124 : 114;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(24, h, 20), idx === 0 ? lm0GlassB : lm0GlassA);
+    body.position.set(lx, h * 0.5, -4); lm0.add(body);
+    const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(25.2, 1.8, 21.2), lm0Glow);
+    roofTrim.position.set(lx, h + 0.9, -4); lm0.add(roofTrim);
+    const penthouse = new THREE.Mesh(new THREE.BoxGeometry(14, 12, 12), lm0Steel);
+    penthouse.position.set(lx, h + 7, -4); lm0.add(penthouse);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 22, 6), lm0Steel);
+    ant.position.set(lx, h + 24, -4); lm0.add(ant);
+  });
+  // Elevated skybridge linking left & right towers
+  const skyBridge = new THREE.Mesh(new THREE.BoxGeometry(58, 5.2, 8), lm0GlassB);
+  skyBridge.position.set(0, 74, -4); lm0.add(skyBridge);
+  const sbTrim = new THREE.Mesh(new THREE.BoxGeometry(59, 0.9, 8.6), lm0Glow);
+  sbTrim.position.set(0, 71.2, -4); lm0.add(sbTrim);
+
+  // Secondary skyline silhouettes flanking wider horizon
+  [[-74, 84, 22], [74, 92, 24], [-104, 62, 26], [104, 68, 26]].forEach(([sx, sh, sw], k) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, 20), k % 2 === 0 ? lm0GlassA : lm0GlassB);
+    b.position.set(sx, sh * 0.5, -18); lm0.add(b);
+  });
+  lm0.position.set(0, 0, lmBaseZ);
+  scene.add(lm0);
+  landmarkGroups.push(lm0);
+
+  // -------------------------------------------------------------------------
+  // Landmark 1: Realistic Grand Vermilion Torii Gate + 5-Tier Illuminated Pagoda & Townhouse Silhouettes
+  // -------------------------------------------------------------------------
+  const lm1 = new THREE.Group();
+  const woodRed = new THREE.MeshBasicMaterial({ color: 0xc82333 });
+  const darkRoof = new THREE.MeshBasicMaterial({ color: 0x261a24 });
+  const stoneBase = new THREE.MeshBasicMaterial({ color: 0x5c5358 });
+  const goldTrim = new THREE.MeshBasicMaterial({ color: 0xffc857 });
+  const pagWallMat = new THREE.MeshBasicMaterial({ map: makePagodaWallTex() });
+  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+
+  // Soft dusk full moon framed behind the temple
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(38, 32), new THREE.MeshBasicMaterial({ color: 0xffe8c2, transparent: true, opacity: 0.92 }));
+  moon.position.set(0, 96, -28); lm1.add(moon);
+
+  // Grand ornate Torii Gate with stone bases, curved Kasagi roof beam, Nuki crossbeam & central plaque
+  [-30, 30].forEach(tx => {
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(8.5, 10, 8.5), stoneBase);
+    plinth.position.set(tx, 5, 4); lm1.add(plinth);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.0, 64, 12), woodRed);
+    pillar.position.set(tx, 38, 4); lm1.add(pillar);
+  });
+  const nuki = new THREE.Mesh(new THREE.BoxGeometry(74, 3.8, 3.6), woodRed);
+  nuki.position.set(0, 56, 4); lm1.add(nuki);
+  const kasagi = new THREE.Mesh(new THREE.BoxGeometry(88, 4.6, 6.2), woodRed);
+  kasagi.position.set(0, 69, 4); lm1.add(kasagi);
+  const kasagiCap = new THREE.Mesh(new THREE.BoxGeometry(92, 2.8, 7.6), darkRoof);
+  kasagiCap.position.set(0, 72.5, 4); lm1.add(kasagiCap);
+  // Upturned winged tips of Torii roof
+  [-46, 46].forEach(ex => {
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(10, 2.6, 7.2), darkRoof);
+    tip.rotation.z = ex < 0 ? -0.32 : 0.32;
+    tip.position.set(ex, 74.2, 4); lm1.add(tip);
+  });
+  const plaque = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 1.8), darkRoof);
+  plaque.position.set(0, 62.5, 6); lm1.add(plaque);
+  const plaqueFrame = new THREE.Mesh(new THREE.BoxGeometry(8.6, 12.6, 1.2), goldTrim);
+  plaqueFrame.position.set(0, 62.5, 5.7); lm1.add(plaqueFrame);
+  // Hanging glowing paper lanterns beneath beam
+  [-18, -9, 9, 18].forEach(lx => {
+    const lt = new THREE.Mesh(new THREE.SphereGeometry(2.1, 10, 8), lanternMat);
+    lt.scale.set(0.85, 1.3, 0.85);
+    lt.position.set(lx, 51, 5.2); lm1.add(lt);
+  });
+
+  // Realistic 5-tier illuminated Pagoda flanking right (and traditional gable roofs flanking left)
+  const pagX = 62, pagZ = -10;
+  const pagPlinth = new THREE.Mesh(new THREE.BoxGeometry(36, 10, 36), stoneBase);
+  pagPlinth.position.set(pagX, 5, pagZ); lm1.add(pagPlinth);
+  for (let lv = 0; lv < 5; lv++) {
+    const bw = 28 - lv * 3.4;
+    const by = 18 + lv * 16;
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(bw, 10, bw), pagWallMat);
+    wall.position.set(pagX, by, pagZ); lm1.add(wall);
+    const eave = new THREE.Mesh(new THREE.ConeGeometry(bw * 0.92, 8.5, 4), darkRoof);
+    eave.rotation.y = Math.PI * 0.25;
+    eave.position.set(pagX, by + 7.6, pagZ); lm1.add(eave);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(bw * 1.15, 0.8, bw * 1.15), goldTrim);
+    trim.position.set(pagX, by + 4.2, pagZ); lm1.add(trim);
+  }
+  const sorin = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 1.1, 22, 8), goldTrim);
+  sorin.position.set(pagX, 104, pagZ); lm1.add(sorin);
+
+  // Flanking machiya temple hall on left
+  const hallBody = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 24), pagWallMat);
+  hallBody.position.set(-64, 12, -10); lm1.add(hallBody);
+  const hallRoof = new THREE.Mesh(new THREE.ConeGeometry(34, 18, 4), darkRoof);
+  hallRoof.rotation.y = Math.PI * 0.25;
+  hallRoof.scale.set(1.3, 1.0, 0.8);
+  hallRoof.position.set(-64, 32, -10); lm1.add(hallRoof);
+  lm1.position.set(0, 0, lmBaseZ);
+  lm1.visible = false;
+  scene.add(lm1);
+  landmarkGroups.push(lm1);
+
+  // -------------------------------------------------------------------------
+  // Landmark 2: Realistic Steel Suspension Bridge (Arched Truss Pylons + Continuous Cables + Suspender Rods)
+  // -------------------------------------------------------------------------
+  const lm2 = new THREE.Group();
+  const pylonMat = new THREE.MeshBasicMaterial({ color: 0xc2410c });
+  const deckSteelMat = new THREE.MeshBasicMaterial({ color: 0x1e3550 });
+  const cableSteelMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+  const bridgeLightMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+  const portTex = makeSkylineTex('#10283d', '#86efac', 0.45);
+  const portMat = new THREE.MeshBasicMaterial({ map: portTex });
+
+  // Twin steel A-frame bridge towers with arched cross-bracing
+  [-52, 52].forEach(bx => {
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(4.6, 134, 6.2), pylonMat);
+    legL.position.set(bx - 10, 66, 0); lm2.add(legL);
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(4.6, 134, 6.2), pylonMat);
+    legR.position.set(bx + 10, 66, 0); lm2.add(legR);
+    [48, 80, 110, 128].forEach(hy => {
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(22, 4.2, 5.4), pylonMat);
+      brace.position.set(bx, hy, 0); lm2.add(brace);
+    });
+    const basePier = new THREE.Mesh(new THREE.BoxGeometry(34, 18, 14), stoneBase);
+    basePier.position.set(bx, 9, 0); lm2.add(basePier);
+    const topBeacon = new THREE.Mesh(new THREE.SphereGeometry(2.2, 10, 10), lm0Beacon);
+    topBeacon.position.set(bx, 136, 0); lm2.add(topBeacon);
+  });
+
+  // Main multi-lane steel truss deck + glowing deck streetlamps
+  const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(260, 4.6, 12), deckSteelMat);
+  mainDeck.position.set(0, 34, 0); lm2.add(mainDeck);
+  for (let lx = -112; lx <= 112; lx += 14) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 1.4), bridgeLightMat);
+    lamp.position.set(lx, 37.8, 5.6); lm2.add(lamp);
+  }
+
+  // Continuous parabolic suspension cables using TubeGeometry + vertical suspender wires
+  const centerPts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    const x = -52 + t * 104;
+    const y = 38 + Math.pow((x / 52), 2) * 86;
+    centerPts.push(new THREE.Vector3(x, y, 2));
+  }
+  const centerCurve = new THREE.CatmullRomCurve3(centerPts);
+  lm2.add(new THREE.Mesh(new THREE.TubeGeometry(centerCurve, 32, 1.15, 8, false), cableSteelMat));
+  // Side span cables
+  [-1, 1].forEach(side => {
+    const spPts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const x = side * (52 + t * 76);
+      const y = 124 - Math.pow(t, 0.85) * 90;
+      spPts.push(new THREE.Vector3(x, y, 2));
+    }
+    const spCurve = new THREE.CatmullRomCurve3(spPts);
+    lm2.add(new THREE.Mesh(new THREE.TubeGeometry(spCurve, 20, 1.05, 8, false), cableSteelMat));
+  });
+  // Vertical steel suspender rods
+  for (let rx = -108; rx <= 108; rx += 10) {
+    if (Math.abs(Math.abs(rx) - 52) < 6) continue;
+    let topY = 38;
+    if (Math.abs(rx) < 52) topY = 38 + Math.pow(rx / 52, 2) * 86;
+    else topY = 124 - Math.pow((Math.abs(rx) - 52) / 76, 0.85) * 90;
+    const rodH = Math.max(2, topY - 36);
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.45, rodH, 0.45), new THREE.MeshBasicMaterial({ color: 0x94a3b8 }));
+    rod.position.set(rx, 36 + rodH * 0.5, 2); lm2.add(rod);
+  }
+  // Harbor skyline towers behind bridge
+  [[-96, 56, 22], [96, 62, 24], [0, 48, 28]].forEach(([hx, hh, hw]) => {
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(hw, hh, 16), portMat);
+    hb.position.set(hx, hh * 0.5, -24); lm2.add(hb);
+  });
+  lm2.position.set(0, 0, lmBaseZ);
+  lm2.visible = false;
+  scene.add(lm2);
+  landmarkGroups.push(lm2);
+
+  // -------------------------------------------------------------------------
+  // Landmark 3: Futuristic Cyber Expo Dome Complex (Slanted Glass Towers + Geodesic Dome + Illuminated Sky Arch)
+  // -------------------------------------------------------------------------
+  const lm3 = new THREE.Group();
+  const cyberTex = makeSkylineTex('#1b1138', '#d8b4fe', 0.65);
+  const cyberGlassMat = new THREE.MeshBasicMaterial({ map: cyberTex });
+  const cyberCyan = new THREE.MeshBasicMaterial({ color: 0x3dffb5 });
+  const cyberPink = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+
+  // Central illuminated architectural glass dome pavilion
+  const domeBase = new THREE.Mesh(new THREE.CylinderGeometry(36, 40, 22, 16), cyberGlassMat);
+  domeBase.position.set(0, 11, -6); lm3.add(domeBase);
+  const domeCap = new THREE.Mesh(new THREE.SphereGeometry(35, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshBasicMaterial({ color: 0x2e1065, wireframe: false }));
+  domeCap.position.set(0, 22, -6); lm3.add(domeCap);
+  // Structural glowing architectural ribs over the dome
+  for (let ri = 0; ri < 6; ri++) {
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(35.4, 0.9, 6, 24, Math.PI), ri % 2 === 0 ? cyberCyan : cyberPink);
+    rib.rotation.y = (ri / 6) * Math.PI;
+    rib.position.set(0, 22, -6); lm3.add(rib);
+  }
+  const domeCrown = new THREE.Mesh(new THREE.TorusGeometry(37, 1.4, 8, 36), cyberCyan);
+  domeCrown.rotation.x = Math.PI * 0.5;
+  domeCrown.position.set(0, 22, -6); lm3.add(domeCrown);
+
+  // Twin slanted futuristic glass arch skyscrapers flanking the dome
+  [-52, 52].forEach((tx, idx) => {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(22, 116, 18), cyberGlassMat);
+    tower.rotation.z = idx === 0 ? -0.14 : 0.14;
+    tower.position.set(tx, 54, -2); lm3.add(tower);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(1.4, 118, 19), idx === 0 ? cyberCyan : cyberPink);
+    edge.rotation.z = idx === 0 ? -0.14 : 0.14;
+    edge.position.set(tx - (idx === 0 ? -11 : 11), 54, -2); lm3.add(edge);
+  });
+  // High-level futuristic sky-arch connecting both towers above the dome
+  const skyArch = new THREE.Mesh(new THREE.BoxGeometry(92, 7.5, 10), cyberGlassMat);
+  skyArch.position.set(0, 96, -2); lm3.add(skyArch);
+  const archNeon = new THREE.Mesh(new THREE.BoxGeometry(93, 1.4, 10.6), cyberPink);
+  archNeon.position.set(0, 92.2, -2); lm3.add(archNeon);
+
+  // Subtle rotating holographic beacon ring high above the expo arch
+  const holoRing = new THREE.Mesh(new THREE.TorusGeometry(18, 1.1, 8, 32), cyberCyan);
+  holoRing.position.set(0, 126, -2); lm3.add(holoRing);
+  lmAnimRingRefs.push(holoRing);
+
+  lm3.position.set(0, 0, lmBaseZ);
+  lm3.visible = false;
+  scene.add(lm3);
+  landmarkGroups.push(lm3);
+
+  const districtState = {
+    idx: 0,
+    nextCurveTime: 16,     // seconds until next random road bend
+    curveState: 'straight',// 'straight' | 'turning' | 'exit'
+    curveTimer: 0,
+    curveDur: 7.5,
+    curveDir: 1,           // -1 left, +1 right
+    curveStrength: 16,
+    switchedThisTurn: false
+  };
+
+  function switchToDistrict(newIdx, silent) {
+    districtState.idx = newIdx % DISTRICTS.length;
+    landmarkGroups.forEach((g, i) => { g.visible = (i === districtState.idx); });
+    const d = DISTRICTS[districtState.idx];
+    // Immediate snap for prop accents so street scenery transforms clearly after turn
+    treeFoliageMats.forEach(obj => obj.mat.color.copy(obj.alt === 0 ? d.treeA : d.treeB));
+    awningMats.forEach(obj => obj.mat.color.copy(new THREE.Color(d.awnPal[obj.idx % d.awnPal.length])));
+    chaseBollards.forEach((cb, i) => cb.baseCol.copy(i % 2 === 0 ? d.neonA : d.neonB));
+    facadeStrips.forEach((fs, i) => {
+      if (!fs.isSign) fs.baseCol.copy(i % 2 === 0 ? d.neonA : d.neonB);
+    });
+    if (!silent) {
+      showToast(`转弯进入 · ${d.name}`, d.toastGrad);
+    }
+  }
+
 
   // Ambient drifting roadside city bokeh particles (golden & cyan night light motes)
   const bokehGroup = new THREE.Group();
@@ -2524,133 +2995,294 @@
   const headlightConeMats = [];
   const taillightGlowMats = [];
 
+  // Helper: build an extruded sculpted side-profile body (Z = length, Y = height, X = width)
+  function makeSculptedBody(pts2D, width, mat) {
+    const sh = new THREE.Shape();
+    sh.moveTo(pts2D[0][0], pts2D[0][1]);
+    for (let i = 1; i < pts2D.length; i++) sh.lineTo(pts2D[i][0], pts2D[i][1]);
+    sh.closePath();
+    const geo = new THREE.ExtrudeGeometry(sh, {
+      depth: width,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.07,
+      bevelSegments: 2
+    });
+    // Center along X (extrusion depth) and rotate so shape X maps to world Z (front = -Z, rear = +Z)
+    geo.translate(0, 0, -width * 0.5);
+    geo.rotateY(Math.PI * 0.5);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    return mesh;
+  }
+
+  function makePlateTex(text) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#e8f0ff';
+    ctx.fillRect(0, 0, 128, 48);
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 124, 44);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 64, 25);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  const plateTex = makePlateTex('CAT·998');
+
+  function makeTaxiSignTex() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(0, 0, 128, 48);
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TAXI', 64, 25);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  const taxiSignTex = makeTaxiSignTex();
+
   function createVehicleMesh(type, colorHex) {
     const g = new THREE.Group();
     const isTaxi = type === 'taxi';
     const realCol = isTaxi ? 0xfbbf24 : colorHex;
-    const bodyMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: realCol, roughness: 0.24, metalness: 0.68 }));
-    const darkMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.55, metalness: 0.4 }));
-    const glassMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x132033, roughness: 0.1, metalness: 0.92 }));
-    const wheelMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.92 }));
-    const rimMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 }));
+    const bodyMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: realCol, roughness: 0.22, metalness: 0.72 }));
+    const darkMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x151a24, roughness: 0.58, metalness: 0.35 }));
+    const glassMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x0f1c30, roughness: 0.08, metalness: 0.94 }));
+    const chromeMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xdbe4f0, roughness: 0.18, metalness: 0.92 }));
+    const wheelMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0x121419, roughness: 0.92 }));
+    const rimMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xd1dae6, roughness: 0.22, metalness: 0.88 }));
+    const plateMat = applyWorldCurve(new THREE.MeshBasicMaterial({ map: plateTex }));
     const tailMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xff2b3a }));
     const headMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xfff8dc }));
+    const amberMat = applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xffb703 }));
     taillightGlowMats.push(tailMat);
 
     let len = 4.6, wid = 1.9, roofY = 1.48;
     let tailY = 0.74;
 
     if (type === 'supercar') {
-      len = 4.75; wid = 2.08; roofY = 1.18; tailY = 0.58;
-      // Low-slung aggressive wedge body
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.48, len), bodyMat);
-      chassis.position.y = 0.46; chassis.castShadow = true; g.add(chassis);
-      const canopy = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.76, 0.42, len * 0.44), glassMat);
-      canopy.position.set(0, 0.88, -0.05); g.add(canopy);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.7, 0.12, len * 0.34), bodyMat);
-      roof.position.set(0, 1.1, -0.05); g.add(roof);
-      // Rear diffuser + dual exhaust
-      const diff = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.88, 0.24, 0.35), darkMat);
-      diff.position.set(0, 0.32, len * 0.48); g.add(diff);
-      // Wide GT wing spoiler on twin struts
-      [-0.55, 0.55].forEach(sx => {
-        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.18), darkMat);
-        strut.position.set(sx, 0.84, len * 0.42); g.add(strut);
+      len = 4.8; wid = 2.08; roofY = 1.16; tailY = 0.58;
+      // Sleek sculpted aerodynamic wedge profile (side view: -Z rear to +Z front before rotation)
+      const prof = [
+        [-2.35, 0.22], [-2.42, 0.62], [-2.05, 0.72], [-1.35, 0.78],
+        [-0.78, 1.14], [0.22, 1.14], [1.05, 0.74], [2.25, 0.54],
+        [2.42, 0.36], [2.36, 0.20]
+      ];
+      g.add(makeSculptedBody(prof, wid - 0.14, bodyMat));
+      // Flush sloped wrap-around canopy glass
+      const glassProf = [
+        [-1.18, 0.80], [-0.72, 1.10], [0.20, 1.10], [0.88, 0.76]
+      ];
+      g.add(makeSculptedBody(glassProf, wid * 0.76, glassMat));
+      // Side aero skirts & rear diffuser + quad chrome exhausts
+      [-wid * 0.49, wid * 0.49].forEach(sx => {
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 2.5), darkMat);
+        skirt.position.set(sx, 0.24, 0.05); g.add(skirt);
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.26), darkMat);
+        mir.position.set(sx * 1.06, 0.82, -0.45); g.add(mir);
       });
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(wid * 1.02, 0.08, 0.42), darkMat);
-      wing.position.set(0, 1.04, len * 0.45); g.add(wing);
-      // Continuous glowing neon tail bar
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.9, 0.09, 0.08), tailMat);
-      bar.position.set(0, tailY, len * 0.5 + 0.02); g.add(bar);
+      const diff = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.9, 0.24, 0.26), darkMat);
+      diff.position.set(0, 0.30, len * 0.49); g.add(diff);
+      [-0.62, -0.42, 0.42, 0.62].forEach(ex => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 8), chromeMat);
+        pipe.rotation.x = Math.PI * 0.5;
+        pipe.position.set(ex, 0.29, len * 0.51); g.add(pipe);
+      });
+      // Carbon GT Wing spoiler with twin struts & endplates
+      [-0.58, 0.58].forEach(sx => {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 0.22), darkMat);
+        strut.position.set(sx, 0.86, len * 0.43); g.add(strut);
+      });
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(wid * 1.06, 0.07, 0.44), darkMat);
+      wing.position.set(0, 1.08, len * 0.45); g.add(wing);
+      [-wid * 0.53, wid * 0.53].forEach(epx => {
+        const ep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.48), bodyMat);
+        ep.position.set(epx, 1.06, len * 0.45); g.add(ep);
+      });
+      // Engine louver vents on rear deck
+      for (let vi = 0; vi < 4; vi++) {
+        const lv = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.54, 0.04, 0.14), darkMat);
+        lv.position.set(0, 0.82 - vi * 0.03, 1.15 + vi * 0.2); g.add(lv);
+      }
+      // Continuous neon rear lightbar
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.92, 0.08, 0.08), tailMat);
+      bar.position.set(0, tailY, len * 0.5 + 0.03); g.add(bar);
     } else if (type === 'suv') {
-      len = 4.9; wid = 2.08; roofY = 1.92; tailY = 0.94;
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.86, len), bodyMat);
-      lower.position.y = 0.78; lower.castShadow = true; g.add(lower);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.92, 0.78, len * 0.72), bodyMat);
-      cabin.position.set(0, 1.54, 0.32); cabin.castShadow = true; g.add(cabin);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.95, 0.56, len * 0.62), glassMat);
-      glass.position.set(0, 1.54, 0.32); g.add(glass);
-      // Roof rack rails
-      [-0.78, 0.78].forEach(rx => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, len * 0.56), rimMat);
-        rail.position.set(rx, 1.96, 0.38); g.add(rail);
+      len = 4.92; wid = 2.1; roofY = 1.92; tailY = 0.96;
+      // Sculpted SUV side silhouette
+      const prof = [
+        [-2.38, 0.34], [-2.42, 1.06], [-2.22, 1.84], [0.55, 1.86],
+        [1.18, 1.12], [2.36, 0.98], [2.44, 0.52], [2.36, 0.34]
+      ];
+      g.add(makeSculptedBody(prof, wid - 0.14, bodyMat));
+      // Wraparound glass greenhouse
+      const gProf = [
+        [-2.18, 1.16], [-2.06, 1.72], [0.46, 1.74], [1.02, 1.14]
+      ];
+      g.add(makeSculptedBody(gProf, wid * 0.88, glassMat));
+      // Front/rear skid plates & side running boards
+      const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.98, 0.26, 0.22), darkMat);
+      rearBumper.position.set(0, 0.42, len * 0.49); g.add(rearBumper);
+      const skid = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.62, 0.16, 0.12), chromeMat);
+      skid.position.set(0, 0.36, len * 0.51); g.add(skid);
+      [-wid * 0.50, wid * 0.50].forEach(rx => {
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.22), bodyMat);
+        mir.position.set(rx * 1.06, 1.14, -0.58); g.add(mir);
+        const step = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 2.3), chromeMat);
+        step.position.set(rx, 0.32, 0.0); g.add(step);
       });
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.82, 0.09, 0.08), tailMat);
+      // Roof rack with crossbars
+      [-0.76, 0.76].forEach(rx => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, len * 0.52), chromeMat);
+        rail.position.set(rx, 1.94, 0.42); g.add(rail);
+      });
+      [-0.35, 1.05].forEach(rz => {
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.06, 0.08), darkMat);
+        cb.position.set(0, 1.96, rz); g.add(cb);
+      });
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.88, 0.10, 0.08), tailMat);
       bar.position.set(0, tailY, len * 0.5 + 0.02); g.add(bar);
     } else if (type === 'sedan' || isTaxi) {
-      len = 4.55; wid = 1.88; roofY = 1.48; tailY = 0.74;
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(wid, 0.68, len), bodyMat);
-      lower.position.y = 0.62; lower.castShadow = true; g.add(lower);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.86, 0.56, len * 0.56), bodyMat);
-      cabin.position.set(0, 1.2, 0.14); cabin.castShadow = true; g.add(cabin);
-      const wind = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.89, 0.42, len * 0.48), glassMat);
-      wind.position.set(0, 1.18, 0.14); g.add(wind);
-      // Side mirrors
-      [-wid * 0.52, wid * 0.52].forEach(mx => {
-        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.22), bodyMat);
-        mir.position.set(mx, 0.96, -0.55); g.add(mir);
+      len = 4.62; wid = 1.9; roofY = 1.48; tailY = 0.74;
+      // Classic sculpted 3-box sedan profile with sloped A/C pillars
+      const prof = [
+        [-2.26, 0.28], [-2.30, 0.86], [-1.72, 0.94], [-1.05, 1.42],
+        [0.42, 1.42], [1.12, 0.92], [2.20, 0.74], [2.30, 0.42], [2.24, 0.26]
+      ];
+      g.add(makeSculptedBody(prof, wid - 0.14, bodyMat));
+      // Sloped glass cabin
+      const gProf = [
+        [-1.50, 0.96], [-0.96, 1.34], [0.36, 1.34], [0.96, 0.96]
+      ];
+      g.add(makeSculptedBody(gProf, wid * 0.86, glassMat));
+      // Chrome bumpers, side mirrors & shark-fin antenna
+      const rBumper = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.96, 0.22, 0.2), darkMat);
+      rBumper.position.set(0, 0.38, len * 0.49); g.add(rBumper);
+      [-0.48, 0.48].forEach(ex => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8), chromeMat);
+        pipe.rotation.x = Math.PI * 0.5;
+        pipe.position.set(ex, 0.30, len * 0.51); g.add(pipe);
       });
-      const ledBar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.84, 0.08, 0.06), tailMat);
-      ledBar.position.set(0, tailY, len * 0.5 + 0.02); g.add(ledBar);
+      [-wid * 0.51, wid * 0.51].forEach(mx => {
+        const mir = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.22), bodyMat);
+        mir.position.set(mx, 0.98, -0.52); g.add(mir);
+      });
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.26), bodyMat);
+      fin.position.set(0, 1.50, 0.52); g.add(fin);
+      const ledBar = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.86, 0.08, 0.06), tailMat);
+      ledBar.position.set(0, tailY, len * 0.5 + 0.03); g.add(ledBar);
       if (isTaxi) {
-        // Classic glowing rooftop TAXI sign box
-        const tBox = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.22, 0.28), applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xfff3a8 })));
+        const tBox = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.26, 0.32), applyWorldCurve(new THREE.MeshBasicMaterial({ map: taxiSignTex })));
         tBox.position.set(0, 1.58, 0.14); g.add(tBox);
       } else {
-        const spoiler = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.9, 0.07, 0.3), bodyMat);
-        spoiler.position.set(0, 1.06, len * 0.44); g.add(spoiler);
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.88, 0.08, 0.22), bodyMat);
+        lip.position.set(0, 0.96, len * 0.45); g.add(lip);
       }
     } else if (type === 'truck') {
-      len = 9.6; wid = 2.48; roofY = 3.25; tailY = 0.85;
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.95, 2.18, 2.35), bodyMat);
-      cab.position.set(0, 1.48, -len * 0.5 + 1.25); cab.castShadow = true; g.add(cab);
-      const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.98, 0.78, 1.02), glassMat);
-      cabGlass.position.set(0, 2.0, -len * 0.5 + 0.8); g.add(cabGlass);
-      const boxMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xf1f4f9, roughness: 0.42, metalness: 0.18 }));
-      const cargo = new THREE.Mesh(new THREE.BoxGeometry(wid, 2.75, len - 2.6), boxMat);
-      cargo.position.set(0, 1.9, 1.15); cargo.castShadow = true; g.add(cargo);
-      // Rear door lock bars & accent stripe
-      [-0.45, 0.45].forEach(bx => {
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6), rimMat);
-        bar.position.set(bx, 1.9, len * 0.5 - 0.11); g.add(bar);
+      len = 9.8; wid = 2.48; roofY = 3.35; tailY = 0.86;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.92, 2.15, 2.38), bodyMat);
+      cab.position.set(0, 1.48, -len * 0.5 + 1.28); cab.castShadow = true; g.add(cab);
+      // Aerodynamic roof fairing deflector
+      const fair = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.88, 0.65, 1.2), bodyMat);
+      fair.rotation.x = 0.38;
+      fair.position.set(0, 2.74, -len * 0.5 + 1.65); g.add(fair);
+      const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.95, 0.80, 1.05), glassMat);
+      cabGlass.position.set(0, 2.02, -len * 0.5 + 0.78); g.add(cabGlass);
+      // Side fuel tanks
+      [-wid * 0.46, wid * 0.46].forEach(fx => {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.6, 10), chromeMat);
+        tank.rotation.x = Math.PI * 0.5;
+        tank.position.set(fx, 0.58, -len * 0.5 + 3.4); g.add(tank);
       });
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.92, 0.35, 0.06), applyWorldCurve(new THREE.MeshBasicMaterial({ color: colorHex })));
-      stripe.position.set(0, 1.35, len * 0.5 - 0.12); g.add(stripe);
+      // Ribbed aluminum cargo box + corner steel frames + mudflaps + underride bar
+      const boxMat = applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.24 }));
+      const cargo = new THREE.Mesh(new THREE.BoxGeometry(wid, 2.78, len - 2.65), boxMat);
+      cargo.position.set(0, 1.92, 1.18); cargo.castShadow = true; g.add(cargo);
+      [-wid * 0.49, wid * 0.49].forEach(ex => {
+        const fPole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.82, 0.12), chromeMat);
+        fPole.position.set(ex, 1.92, len * 0.5 - 0.15); g.add(fPole);
+      });
+      [-0.45, 0.45].forEach(bx => {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.45, 6), chromeMat);
+        bar.position.set(bx, 1.92, len * 0.5 - 0.10); g.add(bar);
+      });
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.90, 0.34, 0.06), applyWorldCurve(new THREE.MeshBasicMaterial({ color: colorHex })));
+      stripe.position.set(0, 1.38, len * 0.5 - 0.12); g.add(stripe);
+      // Amber clearance markers along top rear edge
+      [-0.95, 0, 0.95].forEach(ax => {
+        const mk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.08), amberMat);
+        mk.position.set(ax, 3.24, len * 0.5 - 0.12); g.add(mk);
+      });
+      const underride = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.94, 0.18, 0.16), darkMat);
+      underride.position.set(0, 0.48, len * 0.5 - 0.1); g.add(underride);
     } else {
-      // bus
-      len = 11.2; wid = 2.52; roofY = 3.15; tailY = 0.88;
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(wid, 2.68, len), bodyMat);
-      hull.position.y = 1.82; hull.castShadow = true; g.add(hull);
-      const winBand = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 0.98, len * 0.92), glassMat);
-      winBand.position.y = 2.25; g.add(winBand);
-      const routeStrip = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.65, 0.24, 0.06), applyWorldCurve(new THREE.MeshBasicMaterial({ color: 0xffd166 })));
-      routeStrip.position.set(0, 2.95, len * 0.5 + 0.02); g.add(routeStrip);
+      // Realistic City Transit Bus
+      len = 11.4; wid = 2.52; roofY = 3.22; tailY = 0.88;
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(wid, 2.72, len), bodyMat);
+      hull.position.y = 1.84; hull.castShadow = true; g.add(hull);
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.04, 1.02, len * 0.94), glassMat);
+      winBand.position.y = 2.28; g.add(winBand);
+      // Metallic side beltline trim
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(wid + 0.06, 0.10, len * 0.98), chromeMat);
+      belt.position.y = 1.68; g.add(belt);
+      // Rooftop AC condenser pods
+      [-2.2, 2.0].forEach(az => {
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.62, 0.34, 2.1), applyWorldCurve(new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 })));
+        pod.position.set(0, 3.35, az); g.add(pod);
+      });
+      const routeStrip = new THREE.Mesh(new THREE.BoxGeometry(wid * 0.66, 0.28, 0.06), amberMat);
+      routeStrip.position.set(0, 2.98, len * 0.5 + 0.02); g.add(routeStrip);
+      [-1.02, 1.02].forEach(ax => {
+        const mk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.08), amberMat);
+        mk.position.set(ax, 3.12, len * 0.5 + 0.02); g.add(mk);
+      });
     }
 
-    // Wheels with bright metallic alloy rims
+    // Rear license plate
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.21), plateMat);
+    plate.position.set(0, tailY - 0.16, len * 0.5 + 0.04);
+    g.add(plate);
+
+    // Wheels with dark tire + bright multi-spoke alloy hub + dark wheel well recess
     const isSmall = (type === 'sedan' || type === 'supercar' || type === 'suv' || isTaxi);
-    const wRad = isSmall ? (type === 'suv' ? 0.38 : 0.34) : 0.44;
+    const wRad = isSmall ? (type === 'suv' ? 0.39 : 0.34) : 0.44;
     const wheelPositions = isSmall
-      ? [[-wid * 0.49, wRad, -len * 0.31], [wid * 0.49, wRad, -len * 0.31], [-wid * 0.49, wRad, len * 0.31], [wid * 0.49, wRad, len * 0.31]]
-      : [[-wid * 0.49, wRad, -len * 0.34], [wid * 0.49, wRad, -len * 0.34], [-wid * 0.49, wRad, len * 0.32], [wid * 0.49, wRad, len * 0.32]];
-    const wGeo = new THREE.CylinderGeometry(wRad, wRad, 0.3, 14);
+      ? [[-wid * 0.47, wRad, -len * 0.31], [wid * 0.47, wRad, -len * 0.31], [-wid * 0.47, wRad, len * 0.31], [wid * 0.47, wRad, len * 0.31]]
+      : [[-wid * 0.47, wRad, -len * 0.34], [wid * 0.47, wRad, -len * 0.34], [-wid * 0.47, wRad, len * 0.32], [wid * 0.47, wRad, len * 0.32]];
+    const wGeo = new THREE.CylinderGeometry(wRad, wRad, 0.32, 16);
     wGeo.rotateZ(Math.PI / 2);
-    const rGeo = new THREE.CylinderGeometry(wRad * 0.56, wRad * 0.56, 0.32, 10);
+    const rGeo = new THREE.CylinderGeometry(wRad * 0.60, wRad * 0.60, 0.34, 10);
     rGeo.rotateZ(Math.PI / 2);
+    const hubGeo = new THREE.CylinderGeometry(wRad * 0.22, wRad * 0.22, 0.36, 8);
+    hubGeo.rotateZ(Math.PI / 2);
     wheelPositions.forEach(([wx, wy, wz]) => {
       const wm = new THREE.Mesh(wGeo, wheelMat);
       wm.position.set(wx, wy, wz); g.add(wm);
       const rm = new THREE.Mesh(rGeo, rimMat);
       rm.position.set(wx, wy, wz); g.add(rm);
+      const hm = new THREE.Mesh(hubGeo, darkMat);
+      hm.position.set(wx, wy, wz); g.add(hm);
     });
 
     // Red taillights + CURVED world-aligned glow plane (NEVER separates from curved car body!)
     [-wid * 0.34, wid * 0.34].forEach(tx => {
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), tailMat);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.08), tailMat);
       tl.position.set(tx, tailY, len * 0.5 + 0.03);
       g.add(tl);
       const tFlare = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.55, 0.95),
+        new THREE.PlaneGeometry(1.65, 0.95),
         applyWorldCurve(new THREE.MeshBasicMaterial({
           map: redFlareTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.9, side: THREE.DoubleSide
         }))
@@ -2670,10 +3302,10 @@
     cone.position.set(0, 0.05, -len * 0.5 - 3.6);
     g.add(cone);
 
-    // Headlight lenses
+    // Sculpted headlight lenses
     [-wid * 0.34, wid * 0.34].forEach(hx => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), headMat);
-      hl.position.set(hx, type === 'sedan' ? 0.66 : 0.82, -len * 0.5 - 0.02);
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.15, 0.08), headMat);
+      hl.position.set(hx, type === 'supercar' ? 0.48 : (type === 'sedan' || isTaxi ? 0.68 : 0.86), -len * 0.5 - 0.02);
       g.add(hl);
     });
 
@@ -2750,7 +3382,7 @@
   }
 
   function spawnChest(zPos, occupiedLanes) {
-    const free = [0, 1, 2, 3, 4].filter(l => !occupiedLanes.includes(l));
+    const free = [0, 1, 2, 3, 4, 5, 6].filter(l => !occupiedLanes.includes(l));
     if (!free.length) return;
     const laneIdx = free[Math.floor(rand() * free.length)];
     const isShield = rand() < 0.24; // 24% rare shield chest
@@ -2787,10 +3419,10 @@
   }
 
   function spawnRow(zPos, elapsedSec) {
-    // 5 wide open lanes: spawn 2-3 vehicles keeping sightlines open & fun
-    const blockProb = Math.min(0.88, 0.42 + (elapsedSec / 95) * 0.46);
-    const count = rand() < blockProb ? 3 : 2;
-    const lanes = [0, 1, 2, 3, 4];
+    // 7 wide open lanes: spawn 3-4 vehicles keeping sightlines open & fun
+    const blockProb = Math.min(0.86, 0.40 + (elapsedSec / 90) * 0.46);
+    const count = rand() < blockProb ? 4 : 3;
+    const lanes = [0, 1, 2, 3, 4, 5, 6];
     // Pick unique lanes
     for (let i = lanes.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
@@ -2801,15 +3433,15 @@
       const r = rand();
       let type = 'sedan';
       if (laneIdx <= 1) {
-        if (r < 0.22) type = 'truck';
-        else if (r < 0.34) type = 'bus';
-        else if (r < 0.54) type = 'suv';
-        else if (r < 0.72) type = 'taxi';
-      } else if (laneIdx === 2) {
+        if (r < 0.24) type = 'truck';
+        else if (r < 0.38) type = 'bus';
+        else if (r < 0.56) type = 'suv';
+        else if (r < 0.74) type = 'taxi';
+      } else if (laneIdx <= 4) {
         if (r < 0.24) type = 'suv';
         else if (r < 0.44) type = 'taxi';
         else if (r < 0.62) type = 'supercar';
-        else if (r < 0.72) type = 'truck';
+        else if (r < 0.74) type = 'truck';
       } else {
         if (r < 0.42) type = 'supercar';
         else if (r < 0.68) type = 'suv';
@@ -3181,6 +3813,11 @@
     $('shieldFlash').classList.remove('show');
     sim.dashTimer = 0; sim.brakeTimer = 0; sim.dashCooldown = 0; sim.brakeCooldown = 0;
     sim.jumpY = 0; sim.jumpVy = 0; sim.grounded = true;
+    districtState.nextCurveTime = 14 + Math.random() * 8;
+    districtState.curveState = 'straight';
+    districtState.curveTimer = 0;
+    districtState.switchedThisTurn = false;
+    switchToDistrict(0, true);
     catRig.root.visible = true;
     catRig.starsGroup.visible = false;
     catRig.root.rotation.set(0, 0, 0);
@@ -3517,13 +4154,63 @@
       }
       AudioSys.setWind(speedNorm, sim.time);
 
-      // Procedural curving road phases
-      curveUniforms.uCurveA.value = THREE.MathUtils.lerp(curveUniforms.uCurveA.value, 9.5 + Math.sin(sim.time * 0.19) * 5.0, dt * 0.8);
-      curveUniforms.uCurveB.value = THREE.MathUtils.lerp(curveUniforms.uCurveB.value, 5.2, dt * 0.8);
-      curveUniforms.uCurveV.value = THREE.MathUtils.lerp(curveUniforms.uCurveV.value, 2.8, dt * 0.8);
-      curveUniforms.uPhaseA.value = sim.dist * 0.0022;
-      curveUniforms.uPhaseB.value = sim.dist * 0.0011;
+      // Random curving road bends -> transition into a new city district after each turn!
+      let targetCurveA = 2.2 + Math.sin(sim.time * 0.25) * 1.4;
+      let targetCurveB = 1.4;
+      if (districtState.curveState === 'straight') {
+        if (sim.time >= districtState.nextCurveTime) {
+          districtState.curveState = 'turning';
+          districtState.curveTimer = 0;
+          districtState.curveDur = 6.8 + Math.random() * 3.0;
+          districtState.curveDir = Math.random() < 0.5 ? -1 : 1;
+          districtState.curveStrength = 16 + Math.random() * 9;
+          districtState.switchedThisTurn = false;
+          showToast(districtState.curveDir > 0 ? '前方右弯 · 准备进入新街区' : '前方左弯 · 准备进入新街区', 'linear-gradient(135deg, #f59e0b, #ec4899)');
+        }
+      } else if (districtState.curveState === 'turning') {
+        districtState.curveTimer += dt;
+        const p = Math.min(1, districtState.curveTimer / districtState.curveDur);
+        const env = Math.sin(p * Math.PI); // smooth bend in & out
+        targetCurveA = districtState.curveDir * districtState.curveStrength * env;
+        targetCurveB = districtState.curveDir * (districtState.curveStrength * 0.55) * env;
+        // Switch district right past peak of the bend so player emerges into new scenery & landmark!
+        if (p >= 0.55 && !districtState.switchedThisTurn) {
+          districtState.switchedThisTurn = true;
+          const nextIdx = (districtState.idx + 1 + Math.floor(Math.random() * (DISTRICTS.length - 1))) % DISTRICTS.length;
+          switchToDistrict(nextIdx, false);
+        }
+        if (p >= 1) {
+          districtState.curveState = 'straight';
+          districtState.nextCurveTime = sim.time + 16 + Math.random() * 10;
+        }
+      }
+      curveUniforms.uCurveA.value = THREE.MathUtils.lerp(curveUniforms.uCurveA.value, targetCurveA, dt * 1.35);
+      curveUniforms.uCurveB.value = THREE.MathUtils.lerp(curveUniforms.uCurveB.value, targetCurveB, dt * 1.2);
+      curveUniforms.uCurveV.value = THREE.MathUtils.lerp(curveUniforms.uCurveV.value, 2.2 + Math.sin(sim.dist * 0.002) * 1.6, dt * 0.8);
+      curveUniforms.uPhaseA.value = sim.dist * 0.0024;
+      curveUniforms.uPhaseB.value = sim.dist * 0.0012;
       curveUniforms.uPhaseV.value = sim.dist * 0.0016;
+
+      // Smoothly evolve district fog, sky tint, building glow & rotate cyber rings
+      const activeD = DISTRICTS[districtState.idx];
+      if (scene.fog) scene.fog.color.lerp(activeD.fogCol, dt * 1.4);
+      horizonBackdropMat.color.lerp(activeD.skyTint, dt * 1.2);
+      hemiLight.color.lerp(activeD.hemiSky, dt * 1.2);
+      // Gradually evolve building glow intensity as run progresses
+      const progPulse = 0.86 + Math.sin(sim.dist * 0.003) * 0.14;
+      for (let bi = 0; bi < cityMatList.length; bi += 3) {
+        cityMatList[bi].emissive.lerp(activeD.bldgTint, dt * 0.9);
+        cityMatList[bi].emissiveIntensity = progPulse;
+      }
+      // Subtle horizon parallax following bend
+      horizonBackdrop.position.x = THREE.MathUtils.lerp(horizonBackdrop.position.x, curveUniforms.uCurveA.value * 0.9, dt * 1.2);
+      landmarkGroups.forEach(g => {
+        g.position.x = THREE.MathUtils.lerp(g.position.x, curveUniforms.uCurveA.value * 1.15, dt * 1.2);
+      });
+      if (landmarkGroups[3] && landmarkGroups[3].visible && lmAnimRingRefs.length) {
+        lmAnimRingRefs[0].rotation.y += dt * 0.75;
+        lmAnimRingRefs[0].rotation.x = Math.sin(sim.time * 0.9) * 0.25;
+      }
 
       // Scroll road, sidewalk, city blocks, gantry
       roadScroll = (roadScroll + sim.speed * dt) % 20;
