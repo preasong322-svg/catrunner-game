@@ -147,7 +147,8 @@
     opacity: 0; transition: opacity 0.35s ease;
     overflow: hidden;
   }
-  #wipeFrame.show { opacity: 1; }
+  #wipeFrame { display: none !important; }
+  #wipeFrame.show { opacity: 0; }
   #wipeLabel {
     position: absolute; top: 5px; left: 7px;
     font-size: 10px; font-weight: 800; color: #fff;
@@ -1404,19 +1405,41 @@ window.__startRagdollCatGame = () => {
   // 5. Three.js Renderer, Scene & World Curve Shader Uniforms
   // =========================================================================
   const canvas = $('glCanvas');
+  const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile|MicroMessenger/i.test(navigator.userAgent || '')
+    || Math.min(window.innerWidth, window.innerHeight) <= 820;
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isMobileDevice,
+      powerPreference: isMobileDevice ? 'default' : 'high-performance'
+    });
   } catch (e) {
     $('loadText').textContent = I18N[currentLang].loadFail;
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  canvas.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    const ov = $('loadOverlay');
+    const sp = $('loadSpinner');
+    const lt = $('loadText');
+    const ls = $('loadSub');
+    const rb = $('loadRetryBtn');
+    if (ov) ov.classList.remove('hidden');
+    if (sp) sp.classList.add('hidden');
+    if (lt) lt.textContent = '3D 画面已暂停（手机内存紧张）';
+    if (ls) ls.textContent = '显卡资源被系统暂时回收，请关闭后台多余页面后点击重试。';
+    if (rb) {
+      rb.classList.add('show');
+      rb.onclick = () => location.reload();
+    }
+  }, false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.25 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isMobileDevice;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.autoClear = false;
 
@@ -4391,7 +4414,7 @@ window.__startRagdollCatGame = () => {
       updateCatAnimation(dt, speedNorm);
 
       // Show PiP live Ragdoll face camera after intro
-      $('wipeFrame').classList.toggle('show', sim.camIntro >= 0.72);
+      // Bottom-right live cat face PiP disabled for performance & mobile stability
     } else if (sim.mode === 'ready') {
       // Gentle idle cruise
       AudioSys.setWind(0.05, animTime);
@@ -4550,38 +4573,8 @@ window.__startRagdollCatGame = () => {
     renderer.clear();
     renderer.render(scene, mainCam);
 
-    // Render Live Ragdoll Face Cam Picture-in-Picture (#wipe) during play
+    // Render Top-Right Rear-View Mirror PiP (#rearFrame) during play (bottom-right face cam removed)
     if (sim.mode === 'play' && sim.camIntro >= 0.72) {
-      catRig.root.visible = true;
-      const pw = Math.round(Math.min(188, Math.max(118, W * 0.24)));
-      const ph = Math.round(pw * 0.75); // 4:3
-      const px = W - pw - 16;
-      const py = 16; // from bottom in WebGL coords
-
-      const frameEl = $('wipeFrame');
-      frameEl.style.width = `${pw}px`;
-      frameEl.style.height = `${ph}px`;
-      frameEl.style.right = `16px`;
-      frameEl.style.bottom = `16px`;
-
-      // Hide vehicles briefly so face close-up is unobstructed
-      for (let i = 0; i < cars.length; i++) cars[i].mesh.visible = false;
-
-      wipeCam.aspect = 4 / 3;
-      wipeCam.position.set(sim.playerX + 1.05, 1.72, -2.65);
-      wipeCam.lookAt(sim.playerX, 1.48, -0.78);
-      wipeCam.updateProjectionMatrix();
-
-      renderer.setScissorTest(true);
-      renderer.setScissor(px, py, pw, ph);
-      renderer.setViewport(px, py, pw, ph);
-      renderer.clearDepth();
-      renderer.render(scene, wipeCam);
-      renderer.setScissorTest(false);
-
-      for (let i = 0; i < cars.length; i++) cars[i].mesh.visible = true;
-      catRig.root.visible = !inFP;
-
       // Render Top-Right Rear-View Mirror PiP (#rearFrame) looking backward behind the cat
       const rw = Math.round(Math.min(182, Math.max(122, W * 0.22)));
       const rh = Math.round(rw * 0.56);
